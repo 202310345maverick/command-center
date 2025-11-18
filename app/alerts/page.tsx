@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
 import { alertsData } from '@/lib/data';
 import { formatTime, formatDate } from '@/lib/utils';
 import { Send, Bell, AlertTriangle, Info, Radio } from 'lucide-react';

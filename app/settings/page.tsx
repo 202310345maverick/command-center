@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
 import { Bell, Shield, Wifi, Database, User, Mail } from 'lucide-react';
 
 export default function SettingsPage() {

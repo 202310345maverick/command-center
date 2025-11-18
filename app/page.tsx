@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
-import StatusDashboard from '@/components/StatusDashboard';
-import WeatherWidget from '@/components/WeatherWidget';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
+import StatusDashboard from '@/components/organisms/StatusDashboard';
+import WeatherWidget from '@/components/molecules/weatherwidget/WeatherWidget';
 import { incidentsData, personnelData } from '@/lib/data';
 import { formatTime, getStatusColor } from '@/lib/utils';
 import { Activity, Users, MapPin, Clock } from 'lucide-react';
