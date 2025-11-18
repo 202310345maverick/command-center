@@ -1,9 +1,9 @@
 'use client';
 
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
-import IncidentMap from '@/components/IncidentMap';
-import WeatherWidget from '@/components/WeatherWidget';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
+import IncidentMap from '@/components/organisms/IncidentMap';
+import WeatherWidget from '@/components/molecules/weatherwidget/WeatherWidget';
 
 export default function MapsPage() {
   return (

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
 import { incidentsData, resourcesData } from '@/lib/data';
 import { formatTime, getStatusColor } from '@/lib/utils';
 import { Play, Square, Clock, Users, MapPin } from 'lucide-react';

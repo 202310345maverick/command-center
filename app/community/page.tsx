@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Home, Users, Calendar, Award, Shield } from 'lucide-react';
-import Sidebar from '@/components/Sidebar';
+import Sidebar from '@/components/organisms/Sidebar';
 
 export default function CommunityPage() {
   const upcomingOperations = [

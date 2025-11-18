@@ -1,7 +1,7 @@
 'use client';
 
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
 import ResponseTimeChart from '@/components/Charts/ResponseTimeChart';
 import IncidentTrends from '@/components/Charts/IncidentTrends';
 import { Activity, TrendingUp, Clock, CheckCircle } from 'lucide-react';

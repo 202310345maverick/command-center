@@ -1,8 +1,8 @@
 'use client';
 
-import Header from '@/components/Header';
-import Sidebar from '@/components/Sidebar';
-import PersonnelTracker from '@/components/PersonnelTracker';
+import Header from '@/components/organisms/Header/Header';
+import Sidebar from '@/components/organisms/Sidebar';
+import PersonnelTracker from '@/components/organisms/PersonnelTracker';
 
 export default function PersonnelPage() {
   return (
