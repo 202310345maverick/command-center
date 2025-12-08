@@ -1,13 +1,13 @@
 'use client';
 
-import { Bell, Wifi, WifiOff, User, LogOut, Shield } from 'lucide-react';
+import { Bell, Wifi, WifiOff, LogOut, Shield } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuthContext } from '@/context/AuthContext';
 
 export default function Header() {
   const [isOnline, setIsOnline] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout } = useAuthContext();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -21,12 +21,9 @@ export default function Header() {
   const handleLogout = () => {
     if (confirm('Are you sure you want to logout?')) {
       logout();
+      // This will just reload the page with the same user
     }
   };
-
-  if (!isAuthenticated) {
-    return null; // Don't show header if not authenticated
-  }
 
   return (
     <header className="bg-white shadow-sm border-b border-gray-200">
@@ -71,11 +68,11 @@ export default function Header() {
             
             <div className="flex items-center space-x-3">
               <div className="text-right">
-                <p className="text-gray-800 font-medium">{user?.name}</p>
-                <p className="text-gray-500 text-sm">{user?.role}</p>
+                <p className="text-gray-800 font-medium">{user?.name || 'System Operator'}</p>
+                <p className="text-gray-500 text-sm">{user?.role || 'Administrator'}</p>
               </div>
               <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white">
-                {user?.name?.charAt(0) || 'O'}
+                {(user?.name?.charAt(0) || 'S')}
               </div>
               <button
                 onClick={handleLogout}

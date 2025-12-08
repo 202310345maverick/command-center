@@ -1,256 +1,126 @@
-// hooks/useApi.ts
-import { useState, useCallback, useEffect } from 'react';
-import { requestService, ApiResponse } from '@/services/RequestService';
+// hooks/useApi.ts - Enhanced with caching and retry logic
+import { useCallback, useRef } from 'react';
 
-export function useApi<T = any>() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<T | null>(null);
+interface ApiOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+  headers?: Record<string, string>;
+  body?: any;
+  cache?: 'no-cache' | 'default' | 'force-cache' | 'only-if-cached' | 'reload';
+  retry?: number;
+  retryDelay?: number;
+  timeout?: number;
+}
 
-  const execute = useCallback(async (
-    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+interface ApiResponse<T = any> {
+  data: T;
+  status: number;
+  ok: boolean;
+  headers: Headers;
+}
+
+export function useApi() {
+  const cacheRef = useRef<Map<string, { data: any; timestamp: number }>>(new Map());
+  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+  const fetchApi = useCallback(async <T = any>(
     endpoint: string,
-    requestData?: any,
-    options?: RequestInit
+    options: ApiOptions = {}
   ): Promise<ApiResponse<T>> => {
-    setLoading(true);
-    setError(null);
+    const {
+      method = 'GET',
+      headers = {},
+      body,
+      cache = 'default',
+      retry = 3,
+      retryDelay = 1000,
+      timeout = 30000,
+    } = options;
 
-    try {
-      let response: ApiResponse<T>;
-      
-      switch (method) {
-        case 'get':
-          response = await requestService.get<T>(endpoint, options);
-          break;
-        case 'post':
-          response = await requestService.post<T>(endpoint, requestData, options);
-          break;
-        case 'put':
-          response = await requestService.put<T>(endpoint, requestData, options);
-          break;
-        case 'patch':
-          response = await requestService.patch<T>(endpoint, requestData, options);
-          break;
-        case 'delete':
-          response = await requestService.delete<T>(endpoint, options);
-          break;
-        default:
-          throw new Error(`Unsupported method: ${method}`);
-      }
-
-      if (response.success) {
-        setData(response.data);
-      } else {
-        setError(response.message || 'Request failed');
-      }
-
-      return response;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      setError(errorMessage);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const clear = useCallback(() => {
-    setData(null);
-    setError(null);
-    setLoading(false);
-  }, []);
-
-  return {
-    loading,
-    error,
-    data,
-    execute,
-    clear,
+    // Create cache key
+    const cacheKey = `${method}:${endpoint}:${JSON.stringify(body || {})}`;
     
-    // Convenience methods
-    get: (endpoint: string, options?: RequestInit) => execute('get', endpoint, undefined, options),
-    post: (endpoint: string, data?: any, options?: RequestInit) => execute('post', endpoint, data, options),
-    put: (endpoint: string, data?: any, options?: RequestInit) => execute('put', endpoint, data, options),
-    patch: (endpoint: string, data?: any, options?: RequestInit) => execute('patch', endpoint, data, options),
-    delete: (endpoint: string, options?: RequestInit) => execute('delete', endpoint, undefined, options),
-  };
-}
-
-// Specialized hook for GET requests
-export function useGet<T = any>(endpoint: string, autoFetch = true) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(autoFetch);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = useCallback(async (): Promise<ApiResponse<T>> => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await requestService.get<T>(endpoint);
-      if (response.success) {
-        setData(response.data);
-      } else {
-        setError(response.message || 'Failed to fetch data');
+    // Check cache for GET requests
+    if (method === 'GET' && cache === 'default') {
+      const cached = cacheRef.current.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        return {
+          data: cached.data,
+          status: 200,
+          ok: true,
+          headers: new Headers(),
+        };
       }
-      return response;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      setError(errorMessage);
-      throw err;
-    } finally {
-      setLoading(false);
     }
-  }, [endpoint]);
 
-  useEffect(() => {
-    if (autoFetch) {
-      fetchData();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+    let lastError: Error | null = null;
+    
+    for (let attempt = 0; attempt < retry; attempt++) {
+      try {
+        const response = await fetch(`/api${endpoint}`, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            ...headers,
+          },
+          body: body ? JSON.stringify(body) : undefined,
+          cache,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        const data = await response.json().catch(() => null);
+
+        // Cache successful GET responses
+        if (method === 'GET' && response.ok && cache === 'default') {
+          cacheRef.current.set(cacheKey, {
+            data,
+            timestamp: Date.now(),
+          });
+        }
+
+        return {
+          data,
+          status: response.status,
+          ok: response.ok,
+          headers: response.headers,
+        };
+      } catch (error) {
+        lastError = error as Error;
+        
+        // Don't retry on abort
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          break;
+        }
+
+        // Wait before retrying
+        if (attempt < retry - 1) {
+          await new Promise(resolve => setTimeout(resolve, retryDelay * Math.pow(2, attempt)));
+        }
+      }
     }
-  }, [fetchData, autoFetch]);
 
-  const refetch = useCallback(() => {
-    return fetchData();
-  }, [fetchData]);
+    clearTimeout(timeoutId);
+    throw lastError || new Error('API request failed');
+  }, []);
 
-  const clear = useCallback(() => {
-    setData(null);
-    setError(null);
-    setLoading(false);
+  const clearCache = useCallback((pattern?: string) => {
+    if (!pattern) {
+      cacheRef.current.clear();
+    } else {
+      for (const key of cacheRef.current.keys()) {
+        if (key.includes(pattern)) {
+          cacheRef.current.delete(key);
+        }
+      }
+    }
   }, []);
 
   return {
-    data,
-    loading,
-    error,
-    refetch,
-    clear,
-  };
-}
-
-// Specialized hook for POST requests
-export function usePost<T = any, R = any>() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<T | null>(null);
-
-  const execute = useCallback(async (endpoint: string, requestData?: R): Promise<ApiResponse<T>> => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await requestService.post<T>(endpoint, requestData);
-      if (response.success) {
-        setData(response.data);
-      } else {
-        setError(response.message || 'Request failed');
-      }
-      return response;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      setError(errorMessage);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const clear = useCallback(() => {
-    setData(null);
-    setError(null);
-    setLoading(false);
-  }, []);
-
-  return {
-    loading,
-    error,
-    data,
-    execute,
-    clear,
-  };
-}
-
-// Specialized hook for PUT requests
-export function usePut<T = any, R = any>() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<T | null>(null);
-
-  const execute = useCallback(async (endpoint: string, requestData?: R): Promise<ApiResponse<T>> => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await requestService.put<T>(endpoint, requestData);
-      if (response.success) {
-        setData(response.data);
-      } else {
-        setError(response.message || 'Request failed');
-      }
-      return response;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      setError(errorMessage);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const clear = useCallback(() => {
-    setData(null);
-    setError(null);
-    setLoading(false);
-  }, []);
-
-  return {
-    loading,
-    error,
-    data,
-    execute,
-    clear,
-  };
-}
-
-// Specialized hook for DELETE requests
-export function useDelete<T = any>() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<T | null>(null);
-
-  const execute = useCallback(async (endpoint: string): Promise<ApiResponse<T>> => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await requestService.delete<T>(endpoint);
-      if (response.success) {
-        setData(response.data);
-      } else {
-        setError(response.message || 'Request failed');
-      }
-      return response;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      setError(errorMessage);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const clear = useCallback(() => {
-    setData(null);
-    setError(null);
-    setLoading(false);
-  }, []);
-
-  return {
-    loading,
-    error,
-    data,
-    execute,
-    clear,
+    fetch: fetchApi,
+    clearCache,
   };
 }

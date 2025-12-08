@@ -59,3 +59,21 @@ export interface Resource {
   assignedTo?: string;
   lastMaintenance: Date;
 }
+
+// ADD THESE NEW TYPES:
+export interface ResponseMetrics {
+  averageResponseTime: number;
+  incidentsThisMonth: number;
+  resolutionRate: number;
+  activePersonnel: number;
+  availableResources: number;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  department?: string;
+  permissions?: string[];
+}

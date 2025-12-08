@@ -1,77 +1,67 @@
-'use client';
-
+import { Metadata } from 'next';
+import { Suspense } from 'react';
 import Header from '@/components/organisms/Header/Header';
 import Sidebar from '@/components/organisms/Sidebar';
-import IncidentMap from '@/components/organisms/IncidentMap';
-import WeatherWidget from '@/components/molecules/weatherwidget/WeatherWidget';
+import { fetchIncidentsData, fetchResourcesData } from '@/lib/data';
 
-export default function MapsPage() {
+// ========== SEO METADATA ==========
+export const metadata: Metadata = {
+  title: 'Live Incident Map | Emergency Response System',
+  description: 'Interactive real-time map showing incident locations, emergency zones, and resource deployment',
+  keywords: ['map', 'incident map', 'geospatial', 'location tracking', 'emergency zones', 'real-time'],
+  openGraph: {
+    title: 'Emergency Incident Map',
+    description: 'Interactive map showing real-time emergency incidents and response activities',
+    type: 'website',
+  },
+};
+
+// ========== DATA FETCHING STRATEGY ==========
+// Maps need fresh data but can be cached briefly
+export const dynamic = 'force-dynamic';
+export const revalidate = 30; // Revalidate every 30 seconds
+
+// ========== LOADING COMPONENT ==========
+function MapsLoading() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      
       <div className="flex">
         <Sidebar />
-        
         <main className="flex-1 p-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Situational Awareness</h1>
-            <p className="text-gray-600 mt-2">Live incident mapping and resource tracking</p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            <div className="lg:col-span-3">
-              <IncidentMap />
-            </div>
-            
-            <div className="space-y-6">
-              <WeatherWidget />
-              
-              {/* Quick Stats */}
-              <div className="bg-white rounded-xl shadow-md p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Map Statistics</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Active Incidents</span>
-                    <span className="font-semibold">3</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Personnel Online</span>
-                    <span className="font-semibold text-green-600">18</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Resources Available</span>
-                    <span className="font-semibold">12</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Zones Monitored</span>
-                    <span className="font-semibold">6</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Map Controls */}
-              <div className="bg-white rounded-xl shadow-md p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Map Controls</h3>
-                <div className="space-y-3">
-                  <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg">
-                    Show All Incidents
-                  </button>
-                  <button className="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg">
-                    Filter by Type
-                  </button>
-                  <button className="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg">
-                    Show Resources
-                  </button>
-                  <button className="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg">
-                    Heat Map View
-                  </button>
-                </div>
-              </div>
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2 mb-8"></div>
+            <div className="bg-gray-200 rounded-xl h-[500px] mb-6"></div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 bg-gray-200 rounded-xl h-64"></div>
+              <div className="bg-gray-200 rounded-xl h-64"></div>
             </div>
           </div>
         </main>
       </div>
     </div>
+  );
+}
+
+// ========== MAIN CONTENT COMPONENT ==========
+import MapsClient from './MapsClient';
+
+async function MapsContent() {
+  // Fetch data on server
+  const [incidents, resources] = await Promise.all([
+    fetchIncidentsData(),
+    fetchResourcesData(),
+  ]);
+
+  return <MapsClient incidents={incidents} resources={resources} />;
+}
+
+// ========== EXPORT WITH SUSPENSE ==========
+export default function MapsPage() {
+  return (
+    <Suspense fallback={<MapsLoading />}>
+      <MapsContent />
+    </Suspense>
   );
 }

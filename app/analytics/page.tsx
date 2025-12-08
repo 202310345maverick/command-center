@@ -1,12 +1,64 @@
-'use client';
-
+import { Metadata } from 'next';
+import { Suspense } from 'react';
 import Header from '@/components/organisms/Header/Header';
 import Sidebar from '@/components/organisms/Sidebar';
 import ResponseTimeChart from '@/components/Charts/ResponseTimeChart';
 import IncidentTrends from '@/components/Charts/IncidentTrends';
 import { Activity, TrendingUp, Clock, CheckCircle } from 'lucide-react';
 
-export default function AnalyticsPage() {
+// ========== SEO METADATA ==========
+export const metadata: Metadata = {
+  title: 'Analytics & Reports | Emergency Response System',
+  description: 'Performance metrics, operational insights, incident analytics and comprehensive reports dashboard',
+  keywords: ['analytics', 'reports', 'metrics', 'performance', 'incident analysis', 'statistics'],
+  openGraph: {
+    title: 'Emergency Response Analytics Dashboard',
+    description: 'Comprehensive analytics and reporting for emergency operations',
+    type: 'website',
+  },
+};
+
+// ========== DATA FETCHING STRATEGY ==========
+export const dynamic = 'force-static';
+export const revalidate = 300; // Revalidate every 5 minutes
+
+// ========== LOADING COMPONENT ==========
+function AnalyticsLoading() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 p-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2 mb-8"></div>
+            
+            {/* Metrics Grid Skeleton */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="bg-gray-200 rounded-xl h-32"></div>
+              ))}
+            </div>
+            
+            {/* Charts Skeleton */}
+            <div className="space-y-8">
+              <div className="bg-gray-200 rounded-xl h-96"></div>
+              <div className="bg-gray-200 rounded-xl h-96"></div>
+            </div>
+            
+            {/* Reports Skeleton */}
+            <div className="bg-gray-200 rounded-xl h-64 mt-8"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// ========== MAIN COMPONENT ==========
+async function AnalyticsContent() {
+  // Mock data - in real app, fetch from API
   const metrics = [
     {
       label: 'Total Incidents',
@@ -35,6 +87,27 @@ export default function AnalyticsPage() {
       change: '+5%',
       trend: 'up',
       icon: TrendingUp
+    }
+  ];
+
+  const reports = [
+    {
+      title: 'Monthly Performance Review - January 2024',
+      date: '2024-01-15',
+      type: 'Performance',
+      status: 'Completed'
+    },
+    {
+      title: 'Incident Analysis - Commercial District Fire',
+      date: '2024-01-14',
+      type: 'Incident',
+      status: 'In Review'
+    },
+    {
+      title: 'Resource Utilization Report',
+      date: '2024-01-13',
+      type: 'Resource',
+      status: 'Published'
     }
   ];
 
@@ -90,26 +163,7 @@ export default function AnalyticsPage() {
           <div className="bg-white rounded-xl shadow-md p-6 mt-8">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Reports</h3>
             <div className="space-y-3">
-              {[
-                {
-                  title: 'Monthly Performance Review - January 2024',
-                  date: '2024-01-15',
-                  type: 'Performance',
-                  status: 'Completed'
-                },
-                {
-                  title: 'Incident Analysis - Commercial District Fire',
-                  date: '2024-01-14',
-                  type: 'Incident',
-                  status: 'In Review'
-                },
-                {
-                  title: 'Resource Utilization Report',
-                  date: '2024-01-13',
-                  type: 'Resource',
-                  status: 'Published'
-                }
-              ].map((report, index) => (
+              {reports.map((report, index) => (
                 <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
                   <div>
                     <h4 className="font-medium text-gray-900">{report.title}</h4>
@@ -136,5 +190,14 @@ export default function AnalyticsPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+// ========== EXPORT WITH SUSPENSE ==========
+export default function AnalyticsPage() {
+  return (
+    <Suspense fallback={<AnalyticsLoading />}>
+      <AnalyticsContent />
+    </Suspense>
   );
 }
