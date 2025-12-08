@@ -1,0 +1,80 @@
+// lib/utils.ts - ADD calculateResponseEfficiency function
+import { Incident, Personnel } from '@/types';
+
+export function formatTime(dateString: string | Date): string {
+  const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+export function getStatusColor(status: string): string {
+  switch (status.toLowerCase()) {
+    case 'high':
+    case 'critical':
+      return 'bg-red-100 text-red-800';
+    case 'medium':
+    case 'warning':
+      return 'bg-yellow-100 text-yellow-800';
+    case 'low':
+    case 'info':
+      return 'bg-blue-100 text-blue-800';
+    case 'available':
+    case 'resolved':
+      return 'bg-green-100 text-green-800';
+    case 'busy':
+    case 'dispatched':
+      return 'bg-orange-100 text-orange-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+}
+
+export function calculateResponseMetrics(incidents: Incident[], personnel: Personnel[]) {
+  const activeIncidents = incidents.filter(inc => 
+    inc.status === 'active' || inc.status === 'dispatched'
+  );
+  
+  const availablePersonnel = personnel.filter(p => p.status === 'available');
+  
+  // Calculate average response time for resolved incidents
+  const resolvedIncidents = incidents.filter(inc => inc.status === 'resolved');
+  const avgResponseTime = resolvedIncidents.length > 0
+    ? resolvedIncidents.reduce((sum, inc) => sum + (inc.estimatedResponseTime || 0), 0) / resolvedIncidents.length
+    : 0;
+  
+  return {
+    activeIncidents: activeIncidents.length,
+    availablePersonnel: availablePersonnel.length,
+    totalIncidents: incidents.length,
+    totalPersonnel: personnel.length,
+    avgResponseTime: Math.round(avgResponseTime * 10) / 10,
+    resolutionRate: resolvedIncidents.length > 0
+      ? Math.round((resolvedIncidents.length / incidents.length) * 100)
+      : 0,
+  };
+}
+
+// ADD THIS FUNCTION - It was missing!
+export function calculateResponseEfficiency(incidents: Incident[]): number {
+  if (!incidents || incidents.length === 0) return 100;
+  
+  const total = incidents.length;
+  const resolved = incidents.filter(inc => inc.status === 'resolved').length;
+  const active = incidents.filter(inc => 
+    inc.status === 'active' || inc.status === 'dispatched'
+  ).length;
+  
+  // Calculate efficiency:
+  // 1. Base efficiency from resolution rate (70% weight)
+  // 2. Penalty for active incidents (30% weight)
+  const resolutionRate = (resolved / total) * 100;
+  const activePenalty = Math.min(30, active * 10); // 10% penalty per active incident, max 30%
+  
+  const efficiency = resolutionRate - activePenalty;
+  
+  // Ensure efficiency is between 0-100
+  return Math.max(0, Math.min(100, Math.round(efficiency * 10) / 10));
+}

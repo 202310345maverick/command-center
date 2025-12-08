@@ -1,11 +1,15 @@
+// IncidentMap.tsx
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Users, AlertTriangle } from 'lucide-react';
-import { incidentsData } from '@/lib/data';
 import { getStatusColor } from '@/lib/utils';
+import { Incident } from '@/types';
 
-export default function IncidentMap() {
+interface IncidentMapProps {
+  incidents?: Incident[]; // Make it optional
+}
+
+export default function IncidentMap({ incidents = [] }: IncidentMapProps) { // Default to empty array
   const [selectedIncident, setSelectedIncident] = useState<string | null>(null);
 
   const zones = [
@@ -27,6 +31,31 @@ export default function IncidentMap() {
     };
     return icons[type as keyof typeof icons] || '📍';
   };
+
+  // Handle empty incidents
+  if (!incidents || incidents.length === 0) {
+    return (
+      <div className="bg-white rounded-xl shadow-md p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-lg font-semibold text-gray-900">Live Incident Map</h3>
+          <div className="flex space-x-2">
+            <button className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm">
+              Show All
+            </button>
+            <button className="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm">
+              Filter
+            </button>
+          </div>
+        </div>
+        <div className="relative bg-blue-50 rounded-lg h-96 border-2 border-gray-200 flex items-center justify-center">
+          <div className="text-center text-gray-500">
+            <p className="mb-2">No incidents to display</p>
+            <p className="text-sm">Monitor will update when incidents are reported</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-md p-6">
@@ -77,7 +106,7 @@ export default function IncidentMap() {
           ))}
 
           {/* Incident Markers */}
-          {incidentsData.map((incident, index) => {
+          {incidents.map((incident, index) => {
             const zone = zones.find(z => z.name === incident.location.zone);
             if (!zone) return null;
             
@@ -90,9 +119,9 @@ export default function IncidentMap() {
               >
                 <circle
                   r="12"
-                  fill={incident.severity === 'critical' ? '#EF4444' : 
-                        incident.severity === 'high' ? '#F59E0B' : 
-                        incident.severity === 'medium' ? '#3B82F6' : '#10B981'}
+                  fill={incident.severity === 'high' ? '#EF4444' : 
+                        incident.severity === 'medium' ? '#F59E0B' : 
+                        '#3B82F6'}
                   stroke="white"
                   strokeWidth="2"
                 />
@@ -117,15 +146,15 @@ export default function IncidentMap() {
           <div className="space-y-1 text-xs">
             <div className="flex items-center space-x-2">
               <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-              <span>Critical Incident</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
               <span>High Priority</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+              <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
               <span>Medium Priority</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+              <span>Low Priority</span>
             </div>
           </div>
         </div>
@@ -135,16 +164,16 @@ export default function IncidentMap() {
       {selectedIncident && (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg border">
           <h4 className="font-semibold text-gray-900 mb-2">Incident Details</h4>
-          {incidentsData.find(inc => inc.id === selectedIncident) ? (
+          {incidents.find(inc => inc.id === selectedIncident) ? (
             <div>
               <p className="text-sm text-gray-600">
-                {incidentsData.find(inc => inc.id === selectedIncident)?.description}
+                {incidents.find(inc => inc.id === selectedIncident)?.description}
               </p>
               <div className="flex space-x-2 mt-2">
                 <span className={`px-2 py-1 rounded text-xs ${getStatusColor(
-                  incidentsData.find(inc => inc.id === selectedIncident)?.severity || 'medium'
+                  incidents.find(inc => inc.id === selectedIncident)?.severity || 'medium'
                 )}`}>
-                  {incidentsData.find(inc => inc.id === selectedIncident)?.severity}
+                  {incidents.find(inc => inc.id === selectedIncident)?.severity}
                 </span>
               </div>
             </div>

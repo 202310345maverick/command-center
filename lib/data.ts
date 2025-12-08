@@ -1,59 +1,9 @@
-import { Personnel, Incident, Alert, WeatherData, Resource } from '@/types';
+// lib/data.ts - Complete version with all exports
+import { cache } from 'react';
+import { Personnel, Incident, Alert, WeatherData, Resource, ResponseMetrics } from '@/types';
 
-export const personnelData: Personnel[] = [
-  {
-    id: 'P001',
-    name: 'Maverick Lance Coronel',
-    role: 'operator',
-    status: 'available',
-    location: 'Command Center',
-    lastUpdate: new Date('2024-01-15T08:30:00'),
-    contact: '+63 921 816 2137',
-    skills: ['Crisis Management', 'Communication', 'First Aid']
-  },
-  {
-    id: 'P002',
-    name: 'Shanelle Ferrer',
-    role: 'responder',
-    status: 'on-mission',
-    location: 'Zone 3 - Fire Incident',
-    lastUpdate: new Date('2024-01-15T09:15:00'),
-    contact: '+63 917 234 5678',
-    skills: ['Fire Suppression', 'Rescue Operations', 'EMT']
-  },
-  {
-    id: 'P003',
-    name: 'Lianne Dale Tamaño',
-    role: 'medical',
-    status: 'available',
-    location: 'Medical Station Alpha',
-    lastUpdate: new Date('2024-01-15T08:45:00'),
-    contact: '+63 917 345 6789',
-    skills: ['Emergency Medicine', 'Trauma Care', 'Triage']
-  },
-  {
-    id: 'P004',
-    name: 'Kapitantutan',
-    role: 'security',
-    status: 'busy',
-    location: 'Central District Patrol',
-    lastUpdate: new Date('2024-01-15T09:00:00'),
-    contact: '+63 917 456 7890',
-    skills: ['Crowd Control', 'Security Protocols', 'Crisis Intervention']
-  },
-  {
-    id: 'P005',
-    name: 'Niño Pajartin',
-    role: 'technical',
-    status: 'available',
-    location: 'Communications Hub',
-    lastUpdate: new Date('2024-01-15T08:00:00'),
-    contact: '+63 917 567 8901',
-    skills: ['Network Systems', 'Equipment Maintenance', 'GIS']
-  }
-];
-
-export const incidentsData: Incident[] = [
+// Static mock data (for client-side use)
+export const mockIncidentsData: Incident[] = [
   {
     id: 'INC001',
     type: 'fire',
@@ -108,6 +58,67 @@ export const incidentsData: Incident[] = [
   }
 ];
 
+export const mockResourcesData: Resource[] = [
+  {
+    id: 'R001',
+    type: 'vehicle',
+    name: 'Fire Truck 1',
+    status: 'in-use',
+    location: 'Zone 3 - Incident Site',
+    assignedTo: 'P002',
+    lastMaintenance: new Date('2024-01-10T00:00:00')
+  },
+  {
+    id: 'R002',
+    type: 'vehicle',
+    name: 'Ambulance 1',
+    status: 'available',
+    location: 'Medical Station Alpha',
+    lastMaintenance: new Date('2024-01-12T00:00:00')
+  },
+  {
+    id: 'R003',
+    type: 'equipment',
+    name: 'Rescue Kit A',
+    status: 'available',
+    location: 'Equipment Storage',
+    lastMaintenance: new Date('2024-01-08T00:00:00')
+  }
+];
+
+export const mockPersonnelData: Personnel[] = [
+  {
+    id: 'P001',
+    name: 'Maverick Lance Coronel',
+    role: 'operator',
+    status: 'available',
+    location: 'Command Center',
+    lastUpdate: new Date('2024-01-15T08:30:00'),
+    contact: '+63 921 816 2137',
+    skills: ['Crisis Management', 'Communication', 'First Aid']
+  },
+  {
+    id: 'P002',
+    name: 'Shanelle Ferrer',
+    role: 'responder',
+    status: 'on-mission',
+    location: 'Zone 3 - Fire Incident',
+    lastUpdate: new Date('2024-01-15T09:15:00'),
+    contact: '+63 917 234 5678',
+    skills: ['Fire Suppression', 'Rescue Operations', 'EMT']
+  },
+  {
+    id: 'P003',
+    name: 'Lianne Dale Tamaño',
+    role: 'medical',
+    status: 'available',
+    location: 'Medical Station Alpha',
+    lastUpdate: new Date('2024-01-15T08:45:00'),
+    contact: '+63 917 345 6789',
+    skills: ['Emergency Medicine', 'Trauma Care', 'Triage']
+  }
+];
+
 export const alertsData: Alert[] = [
   {
     id: 'ALERT001',
@@ -144,47 +155,107 @@ export const alertsData: Alert[] = [
   }
 ];
 
-export const weatherData: WeatherData = {
-  temperature: 28,
-  condition: 'rain',
-  humidity: 85,
-  windSpeed: 15,
-  alerts: ['Heavy Rain Warning', 'Possible Flooding'],
-  updatedAt: new Date('2024-01-15T09:00:00')
-};
+// For backwards compatibility - export as aliases for existing imports
+export const incidentsData = mockIncidentsData;
+export const resourcesData = mockResourcesData;
+export const personnelData = mockPersonnelData;
 
-export const resourcesData: Resource[] = [
-  {
-    id: 'R001',
-    type: 'vehicle',
-    name: 'Fire Truck 1',
-    status: 'in-use',
-    location: 'Zone 3 - Incident Site',
-    assignedTo: 'P002',
-    lastMaintenance: new Date('2024-01-10T00:00:00')
-  },
-  {
-    id: 'R002',
-    type: 'vehicle',
-    name: 'Ambulance 1',
-    status: 'available',
-    location: 'Medical Station Alpha',
-    lastMaintenance: new Date('2024-01-12T00:00:00')
-  },
-  {
-    id: 'R003',
-    type: 'equipment',
-    name: 'Rescue Kit A',
-    status: 'available',
-    location: 'Equipment Storage',
-    lastMaintenance: new Date('2024-01-08T00:00:00')
+// Server-side async functions
+export const fetchIncidentsData = cache(async (): Promise<Incident[]> => {
+  await new Promise(resolve => setTimeout(resolve, 100));
+  return mockIncidentsData;
+});
+
+export const fetchResourcesData = cache(async (): Promise<Resource[]> => {
+  await new Promise(resolve => setTimeout(resolve, 50));
+  return mockResourcesData;
+});
+
+export const fetchPersonnelData = cache(async (): Promise<Personnel[]> => {
+  await new Promise(resolve => setTimeout(resolve, 100));
+  return mockPersonnelData;
+});
+
+export const fetchAlertsData = cache(async (): Promise<Alert[]> => {
+  await new Promise(resolve => setTimeout(resolve, 50));
+  return alertsData;
+});
+
+export const fetchWeatherData = cache(async (): Promise<WeatherData> => {
+  await new Promise(resolve => setTimeout(resolve, 50));
+  
+  return {
+    temperature: 28,
+    condition: 'rain',
+    humidity: 85,
+    windSpeed: 15,
+    alerts: ['Heavy Rain Warning', 'Possible Flooding'],
+    updatedAt: new Date('2024-01-15T09:00:00')
+  };
+});
+
+export const fetchAnalyticsData = cache(async (): Promise<ResponseMetrics> => {
+  await new Promise(resolve => setTimeout(resolve, 100));
+  return {
+    averageResponseTime: 6.2,
+    incidentsThisMonth: 47,
+    resolutionRate: 94.5,
+    activePersonnel: 18,
+    availableResources: 23
+  };
+});
+
+// Combined data fetch for dashboard (optimized)
+export const fetchDashboardData = cache(async () => {
+  const [incidents, personnel, alerts, weather, resources, analytics] = await Promise.all([
+    fetchIncidentsData(),
+    fetchPersonnelData(),
+    fetchAlertsData(),
+    fetchWeatherData(),
+    fetchResourcesData(),
+    fetchAnalyticsData()
+  ]);
+
+  return {
+    incidents,
+    personnel,
+    alerts,
+    weather,
+    resources,
+    analytics
+  };
+});
+
+// Client-side data fetching (for real-time updates)
+export const fetchRealtimeData = async (): Promise<{
+  incidents: Incident[];
+  personnel: Personnel[];
+  alerts: Alert[];
+}> => {
+  // This would connect to your real-time API/WebSocket
+  const response = await fetch('/api/incidents/realtime');
+  if (!response.ok) {
+    throw new Error('Failed to fetch real-time data');
   }
-];
-
-export const responseMetrics = {
-  averageResponseTime: 6.2,
-  incidentsThisMonth: 47,
-  resolutionRate: 94.5,
-  activePersonnel: 18,
-  availableResources: 23
+  return response.json();
 };
+
+// Helper functions
+export const getActiveIncidents = (incidents: Incident[]): Incident[] => {
+  return incidents.filter(inc => inc.status === 'active' || inc.status === 'dispatched');
+};
+
+export const getAvailablePersonnel = (personnel: Personnel[]): Personnel[] => {
+  return personnel.filter(p => p.status === 'available');
+};
+
+export const getHighPriorityAlerts = (alerts: Alert[]): Alert[] => {
+  return alerts.filter(alert => alert.priority === 1);
+};
+
+// Mock data exports as functions (for development/testing)
+export const mockPersonnelDataFunction = fetchPersonnelData;
+export const mockIncidentsDataFunction = fetchIncidentsData;
+export const mockAlertsDataFunction = fetchAlertsData;
+export const mockWeatherDataFunction = fetchWeatherData;
+export const mockResourcesDataFunction = fetchResourcesData;

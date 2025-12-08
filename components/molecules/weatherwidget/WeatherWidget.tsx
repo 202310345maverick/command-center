@@ -1,10 +1,25 @@
+// WeatherWidget.tsx
 'use client';
 
 import { Cloud, CloudRain, Sun, CloudSnow, CloudDrizzle } from 'lucide-react';
-import { weatherData } from '@/lib/data';
 import { formatTime } from '@/lib/utils';
+import { WeatherData } from '@/types';
 
-export default function WeatherWidget() {
+interface WeatherWidgetProps {
+  weather?: WeatherData; // Make it optional
+}
+
+// Default weather data for fallback
+const defaultWeather: WeatherData = {
+  temperature: 25,
+  condition: 'clear',
+  humidity: 65,
+  windSpeed: 10,
+  alerts: [],
+  updatedAt: new Date()
+};
+
+export default function WeatherWidget({ weather = defaultWeather }: WeatherWidgetProps) { // Provide default
   const getWeatherIcon = (condition: string) => {
     const icons = {
       clear: Sun,
@@ -17,30 +32,42 @@ export default function WeatherWidget() {
     return <IconComponent size={24} />;
   };
 
+  // Handle case where weather might still be undefined (extra safety)
+  if (!weather) {
+    return (
+      <div className="bg-white rounded-xl shadow-md p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Weather Conditions</h3>
+        <div className="flex items-center justify-center h-32">
+          <p className="text-gray-500">Loading weather data...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white rounded-xl shadow-md p-6">
       <h3 className="text-lg font-semibold text-gray-900 mb-4">Weather Conditions</h3>
       
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-3">
-          {getWeatherIcon(weatherData.condition)}
+          {getWeatherIcon(weather.condition)}
           <div>
-            <p className="text-2xl font-bold text-gray-900">{weatherData.temperature}°C</p>
-            <p className="text-gray-600 capitalize">{weatherData.condition}</p>
+            <p className="text-2xl font-bold text-gray-900">{weather.temperature}°C</p>
+            <p className="text-gray-600 capitalize">{weather.condition}</p>
           </div>
         </div>
         
         <div className="text-right text-sm text-gray-600">
-          <p>Humidity: {weatherData.humidity}%</p>
-          <p>Wind: {weatherData.windSpeed} km/h</p>
+          <p>Humidity: {weather.humidity}%</p>
+          <p>Wind: {weather.windSpeed} km/h</p>
         </div>
       </div>
       
-      {weatherData.alerts.length > 0 && (
+      {weather.alerts && weather.alerts.length > 0 && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
           <h4 className="font-semibold text-yellow-800 mb-1">Active Weather Alerts</h4>
           <ul className="text-yellow-700 text-sm space-y-1">
-            {weatherData.alerts.map((alert, index) => (
+            {weather.alerts.map((alert, index) => (
               <li key={index}>• {alert}</li>
             ))}
           </ul>
@@ -48,7 +75,7 @@ export default function WeatherWidget() {
       )}
       
       <p className="text-gray-500 text-xs mt-3">
-        Last updated: {formatTime(weatherData.updatedAt)}
+        Last updated: {formatTime(weather.updatedAt)}
       </p>
     </div>
   );

@@ -1,203 +1,177 @@
-'use client';
-
-import { useState } from 'react';
+import { Metadata } from 'next';
+import { Suspense } from 'react';
 import Header from '@/components/organisms/Header/Header';
 import Sidebar from '@/components/organisms/Sidebar';
-import { alertsData } from '@/lib/data';
-import { formatTime, formatDate } from '@/lib/utils';
-import { Send, Bell, AlertTriangle, Info, Radio } from 'lucide-react';
+import AlertFeed from '@/components/organisms/AlertFeed';
+import AlertStats from '@/components/molecules/AlertStats';
+import { fetchAlertsData, fetchIncidentsData } from '@/lib/data';
 
-export default function AlertsPage() {
-  const [alertType, setAlertType] = useState('emergency');
-  const [alertMessage, setAlertMessage] = useState('');
-  const [target, setTarget] = useState('all');
-  const [selectedZones, setSelectedZones] = useState<string[]>([]);
+// ========== SEO METADATA ==========
+export const metadata: Metadata = {
+  title: 'Alerts & Notifications | Emergency Response System',
+  description: 'Real-time emergency alerts, notifications, and warning center for incident monitoring',
+  keywords: ['alerts', 'notifications', 'emergency', 'warnings', 'incident alerts', 'real-time'],
+  openGraph: {
+    title: 'Emergency Alerts Center',
+    description: 'Monitor real-time emergency alerts and notifications',
+    type: 'website',
+  },
+};
 
-  const handleSendAlert = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (alertMessage.trim()) {
-      // In a real app, this would send to backend
-      alert(`Alert broadcasted: ${alertMessage}`);
-      setAlertMessage('');
-      setSelectedZones([]);
-    }
-  };
+// ========== DATA FETCHING STRATEGY ==========
+// Real-time alerts need fresh data
+export const dynamic = 'force-dynamic';
+export const revalidate = 10; // Revalidate every 10 seconds
 
-  const getAlertIcon = (type: string) => {
-    const icons = {
-      emergency: AlertTriangle,
-      warning: Bell,
-      info: Info,
-      drill: Radio
-    };
-    const Icon = icons[type as keyof typeof icons] || Info;
-    return <Icon size={20} />;
-  };
+// ========== LOADING COMPONENT ==========
+function AlertsLoading() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 p-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2 mb-8"></div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="bg-gray-200 rounded-xl h-32"></div>
+              ))}
+            </div>
+            <div className="bg-gray-200 rounded-xl h-96"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
 
-  const getAlertColor = (type: string) => {
-    const colors = {
-      emergency: 'text-red-600 bg-red-100',
-      warning: 'text-orange-600 bg-orange-100',
-      info: 'text-blue-600 bg-blue-100',
-      drill: 'text-purple-600 bg-purple-100'
-    };
-    return colors[type as keyof typeof colors] || 'text-gray-600 bg-gray-100';
-  };
+// ========== MAIN COMPONENT ==========
+async function AlertsContent() {
+  // Fetch data on server
+  const [alerts, incidents] = await Promise.all([
+    fetchAlertsData(),
+    fetchIncidentsData(),
+  ]);
+
+  const activeAlerts = alerts.filter(alert => 
+    !alert.expiresAt || new Date(alert.expiresAt) > new Date()
+  );
+
+  const highPriorityAlerts = alerts.filter(alert => alert.priority === 1);
+  const activeIncidents = incidents.filter(inc => 
+    inc.status === 'active' || inc.status === 'dispatched'
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       
-      {/* Add the flex container and Sidebar */}
       <div className="flex">
         <Sidebar />
         
         <main className="flex-1 p-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Alert Management</h1>
-            <p className="text-gray-600 mt-2">Broadcast emergency alerts and public notifications</p>
+            <h1 className="text-3xl font-bold text-gray-900">Alerts & Notifications</h1>
+            <p className="text-gray-600 mt-2">Real-time emergency alerts and incident warnings</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Send Alert Form */}
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center space-x-2">
-                <Send className="text-red-600" size={24} />
-                <span>Broadcast New Alert</span>
-              </h2>
-              
-              <form onSubmit={handleSendAlert} className="space-y-4">
-                <div>
-                  <label className="block text-gray-700 mb-2 font-medium">Alert Type</label>
-                  <select
-                    value={alertType}
-                    onChange={(e) => setAlertType(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="emergency">🚨 Emergency Alert</option>
-                    <option value="warning">⚠️ Public Warning</option>
-                    <option value="info">ℹ️ Information</option>
-                    <option value="drill">🔄 Drill/Exercise</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-gray-700 mb-2 font-medium">Alert Message</label>
-                  <textarea
-                    value={alertMessage}
-                    onChange={(e) => setAlertMessage(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    rows={4}
-                    placeholder="Enter detailed alert information..."
-                    required
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-gray-700 mb-2 font-medium">Broadcast Target</label>
-                  <select
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="all">📢 All Public Channels</option>
-                    <option value="personnel">👨‍💼 Response Personnel Only</option>
-                    <option value="zones">📍 Specific Zones</option>
-                    <option value="operators">🖥️ Command Center Only</option>
-                  </select>
-                </div>
+          {/* Alert Statistics */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <AlertStats
+              title="Active Alerts"
+              value={activeAlerts.length}
+              change={`+${activeAlerts.length}`}
+              trend="up"
+              icon="alert"
+            />
+            <AlertStats
+              title="High Priority"
+              value={highPriorityAlerts.length}
+              change={`${highPriorityAlerts.length > 0 ? '+' : ''}${highPriorityAlerts.length}`}
+              trend={highPriorityAlerts.length > 0 ? "up" : "down"}
+              icon="priority"
+            />
+            <AlertStats
+              title="Linked Incidents"
+              value={activeIncidents.length}
+              change={`+${activeIncidents.length}`}
+              trend="up"
+              icon="incident"
+            />
+            <AlertStats
+              title="Avg Response"
+              value="4.2m"
+              change="-12%"
+              trend="down"
+              icon="response"
+            />
+          </div>
 
-                {target === 'zones' && (
-                  <div>
-                    <label className="block text-gray-700 mb-2 font-medium">Select Zones</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {['Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Zone 5', 'Central District'].map((zone) => (
-                        <label key={zone} className="flex items-center space-x-2">
-                          <input
-                            type="checkbox"
-                            checked={selectedZones.includes(zone)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedZones([...selectedZones, zone]);
-                              } else {
-                                setSelectedZones(selectedZones.filter(z => z !== zone));
-                              }
-                            }}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                          />
-                          <span className="text-gray-700">{zone}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                <button
-                  type="submit"
-                  className="w-full bg-red-600 hover:bg-red-700 text-white py-3 rounded-lg font-semibold flex items-center justify-center space-x-2 transition-colors"
-                >
-                  <Send size={20} />
-                  <span>BROADCAST ALERT</span>
+          {/* Main Alert Feed */}
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900">Active Alerts Feed</h2>
+                <p className="text-gray-600 text-sm mt-1">
+                  Real-time alerts sorted by priority and timestamp
+                </p>
+              </div>
+              <div className="flex space-x-2">
+                <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">
+                  Send Alert
                 </button>
-              </form>
+                <button className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium">
+                  Filter
+                </button>
+              </div>
             </div>
 
-            {/* Active Alerts */}
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center space-x-2">
-                <Bell className="text-orange-600" size={24} />
-                <span>Active Alerts</span>
-              </h2>
-              
-              <div className="space-y-4">
-                {alertsData.map((alert) => (
-                  <div key={alert.id} className="border-l-4 border-blue-500 bg-blue-50 rounded-lg p-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center space-x-2">
-                        {getAlertIcon(alert.type)}
-                        <h3 className="font-semibold text-gray-900">{alert.title}</h3>
-                      </div>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getAlertColor(alert.type)}`}>
-                        {alert.type.toUpperCase()}
+            <AlertFeed alerts={alerts} />
+          </div>
+
+          {/* Alert History */}
+          <div className="bg-white rounded-xl shadow-md p-6 mt-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Alert History</h3>
+            <div className="space-y-3">
+              {alerts.slice(0, 5).map((alert) => (
+                <div key={alert.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <div>
+                    <h4 className="font-medium text-gray-900">{alert.title}</h4>
+                    <p className="text-gray-600 text-sm mt-1">{alert.message}</p>
+                    <div className="flex items-center space-x-3 mt-2 text-xs text-gray-500">
+                      <span>Issued by: {alert.issuedBy}</span>
+                      <span>•</span>
+                      <span>{new Date(alert.issuedAt).toLocaleString()}</span>
+                      <span>•</span>
+                      <span className={`px-2 py-1 rounded ${
+                        alert.priority === 1 ? 'bg-red-100 text-red-800' :
+                        alert.priority === 2 ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-blue-100 text-blue-800'
+                      }`}>
+                        Priority {alert.priority}
                       </span>
                     </div>
-                    
-                    <p className="text-gray-700 mb-3">{alert.message}</p>
-                    
-                    <div className="flex justify-between items-center text-sm text-gray-600">
-                      <div>
-                        <span>By: {alert.issuedBy}</span>
-                        {alert.zones && (
-                          <span className="ml-3">Zones: {alert.zones.join(', ')}</span>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <div>{formatTime(alert.issuedAt)}</div>
-                        <div>{formatDate(alert.issuedAt)}</div>
-                      </div>
-                    </div>
                   </div>
-                ))}
-              </div>
-
-              {/* Alert Statistics */}
-              <div className="mt-6 pt-6 border-t border-gray-200">
-                <h3 className="font-semibold text-gray-900 mb-3">Alert Statistics</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="bg-gray-50 p-3 rounded-lg">
-                    <div className="text-red-600 font-semibold">2</div>
-                    <div className="text-gray-600">Emergency Alerts Today</div>
-                  </div>
-                  <div className="bg-gray-50 p-3 rounded-lg">
-                    <div className="text-green-600 font-semibold">98%</div>
-                    <div className="text-gray-600">Delivery Success Rate</div>
-                  </div>
+                  <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                    View Details
+                  </button>
                 </div>
-              </div>
+              ))}
             </div>
           </div>
         </main>
       </div>
     </div>
+  );
+}
+
+// ========== EXPORT WITH SUSPENSE ==========
+export default function AlertsPage() {
+  return (
+    <Suspense fallback={<AlertsLoading />}>
+      <AlertsContent />
+    </Suspense>
   );
 }
